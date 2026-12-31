@@ -124,6 +124,9 @@ async def test_codes_go_only_to_known_apps(server, person):
         "https://chatgpt.com/connector/oauth/../../share/x",
         "https://vscode.dev/redirect?url=https://evil.example",
         "cursor://evil/oauth/callback",
+        "https://oauth-redirect.googleusercontent.com/r/some-other-project",
+        "https://oauth-redirect.googleusercontent.com.evil.example/r/user_bound_custom-mcp-1",
+        "https://grok.com/share/x",
     ):
         assert (await someone.register(uri)).status_code == 400, uri
     assert (await someone.register("http://localhost:5123/callback")).status_code == 201
@@ -170,6 +173,9 @@ async def test_supported_apps_can_register(server, person):
         "https://vscode.dev/redirect",
         "http://127.0.0.1:33418/",
         "cursor://anysphere.cursor-mcp/oauth/callback",
+        "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-52daa21e",
+        "https://oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-1-up_railway_app",
+        "https://grok.com/connectors-oauth-exchange-code/",
     ):
         assert (await someone.register(uri)).status_code == 201, uri
 

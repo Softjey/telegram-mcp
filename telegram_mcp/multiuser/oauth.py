@@ -39,8 +39,16 @@ REDIRECTS = (
     "https://www.cursor.com/agents/mcp/oauth/callback",
     "https://vscode.dev/redirect",
     "https://chatgpt.com/connector_platform_oauth_redirect",
+    "https://grok.com/connectors-oauth-exchange-code",
+    "https://grok.com/connectors-oauth-exchange-code/",
 )
-CHATGPT_CALLBACK = re.compile(r"https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]+")
+REDIRECT_PATTERNS = (
+    re.compile(r"https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]+"),
+    # Google's relay serves every Google project: only Gemini's own MCP connections may use it.
+    re.compile(
+        r"https://oauth-redirect\.googleusercontent\.com/[ra]/user_bound_custom-mcp-[A-Za-z0-9_-]+"
+    ),
+)
 LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 
 
@@ -55,7 +63,7 @@ class Provider(OAuthAuthorizationServerProvider[AuthorizationCode, RefreshToken,
 
     def _redirect_allowed(self, uri) -> bool:
         """Codes go only to known apps: a stranger's site must not receive one."""
-        if str(uri) in REDIRECTS or CHATGPT_CALLBACK.fullmatch(str(uri)):
+        if str(uri) in REDIRECTS or any(p.fullmatch(str(uri)) for p in REDIRECT_PATTERNS):
             return True
         url = urlparse(str(uri))
         if url.scheme == "http":

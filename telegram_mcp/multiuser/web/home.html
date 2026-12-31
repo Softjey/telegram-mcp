@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/icon.png" type="image/png" sizes="256x256">
 <link rel="apple-touch-icon" href="/icon.png">
-<meta name="description" content="[[Connect your Telegram account to Claude, ChatGPT, Cursor, VS Code or Codex.]]">
+<meta name="description" content="[[Connect your Telegram account to Claude, ChatGPT, Gemini, Grok, Cursor and other AI apps.]]">
 <style nonce="{{NONCE}}">
 {{STYLE}}
 main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); min-height: 100vh; }
@@ -42,10 +42,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); mi
 .logo svg { display: block; width: 4rem; height: 4rem; margin-bottom: 1rem; }
 details summary { list-style: none; cursor: pointer; }
 details summary::-webkit-details-marker { display: none; }
-details[open] .pill { visibility: hidden; }
+details[open] > summary .pill { visibility: hidden; }
 .how { padding: 0 1.1rem 1.1rem 4.3rem; font-size: .9375rem; }
 .how ol { padding-left: 1.1rem; }
 .how li + li, .how * + p, .how p + * { margin-top: .4rem; }
+.how .code + p { margin-top: .9rem; }
 .code { display: flex; align-items: center; gap: .6rem; margin-top: .4rem; padding: .45rem .45rem .45rem .8rem; border-radius: 13px; background: var(--page); }
 code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: .8125rem/1.45 ui-monospace, Menlo, Consolas, monospace; }
 .num { flex: none; align-self: flex-start; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 600; }
@@ -117,17 +118,41 @@ footer { margin: 1.9rem 1.1rem 0; color: var(--soft); font-size: .875rem; }
 
   <h2 class="title" id="connect">[[Connect your app]]</h2>
   <div class="group">
-    <div class="row"><span class="tile">{{LOGO_CLAUDE}}</span><div class="grow"><b>Claude</b><span class="sub">[[Web, desktop and phone]]</span></div><a class="pill" href="{{CLAUDE_LINK}}" target="_blank" rel="noopener noreferrer" aria-label="[[Add to]] Claude">[[Add]]</a></div>
+    <div class="row"><span class="tile">{{LOGO_CLAUDE}}</span><div class="grow"><b>Claude</b></div><a class="pill" href="{{CLAUDE_LINK}}" target="_blank" rel="noopener noreferrer" aria-label="[[Add to]] Claude">[[Add]]</a></div>
+    <details name="app"><summary class="row"><span class="tile">{{LOGO_CHATGPT}}</span><div class="grow"><b>ChatGPT</b></div><span class="pill">[[Steps]]</span></summary>
+      <div class="how"><ol>
+        <li>[[On a computer, open <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">chatgpt.com/plugins</a>.]]</li>
+        <li>[[Press <b>+</b>, then <b>Add custom MCP server</b>.]]</li>
+        <li>[[In the name field, type <b>Telegram</b>. Leave the description empty.]]</li>
+        <li>[[Under <b>Connection</b>, paste this into <b>Server URL</b>:]]<div class="code"><code>{{URL}}</code><button class="pill">[[Copy]]</button></div></li>
+        <li>[[For authentication, choose <b>OAuth</b>. Leave any client ID and secret fields empty.]]</li>
+        <li>[[Select <b>I understand and want to continue</b>, then press <b>Create as a plugin</b>.]]</li>
+        <li>[[Open Telegram in your list of plugins and install it.]]</li>
+        <li>[[When this site’s sign-in page opens, enter your API ID, API hash and invite, then scan the QR code with your phone.]]</li>
+        <li>[[Start a new chat, type <b>@</b>, choose Telegram and ask: “What’s new in my chats?”]]</li>
+      </ol>
+      <p>[[<b>No “Add custom MCP server”?</b> In ChatGPT, open Settings, then Security and login, and turn on Developer mode. If it isn’t there either, your plan or workspace doesn’t allow it.]]</p></div></details>
+    <details name="app"><summary class="row"><span class="tile">{{LOGO_GEMINI}}</span><div class="grow"><b>Gemini</b></div><span class="pill">[[Steps]]</span></summary>
+      <div class="how"><p>[[<b>In a terminal, with Gemini CLI.</b> Run:]]</p><div class="code"><code>gemini mcp add --transport http --scope user telegram {{URL}}</code><button class="pill">[[Copy]]</button></div><p>[[Then start <b>gemini</b> and type this to sign in:]]</p><div class="code"><code>/mcp auth telegram</code><button class="pill">[[Copy]]</button></div><p>[[<b>On the Gemini website.</b> For now Google offers this only in the US, in English, with a personal account.]]</p><ol>
+        <li>[[On a computer, open <a href="https://gemini.google.com" target="_blank" rel="noopener noreferrer">gemini.google.com</a>, then <b>Settings</b>, then <b>Connected Apps</b>.]]</li>
+        <li>[[Under <b>Custom apps</b>, press <b>Add a custom app</b>, paste this address and press <b>Next</b>:]]<div class="code"><code>{{URL}}</code><button class="pill">[[Copy]]</button></div></li>
+        <li>[[When this site’s sign-in page opens, enter your API ID, API hash and invite, then scan the QR code with your phone.]]</li>
+      </ol></div></details>
+    <details name="app"><summary class="row"><span class="tile">{{LOGO_GROK}}</span><div class="grow"><b>Grok</b></div><span class="pill">[[Steps]]</span></summary>
+      <div class="how"><ol>
+        <li>[[Open <a href="https://grok.com/connectors" target="_blank" rel="noopener noreferrer">grok.com/connectors</a>.]]</li>
+        <li>[[Press <b>New Connector</b>, then <b>Custom</b>.]]</li>
+        <li>[[If it asks for a name, type <b>Telegram</b>. Paste this as the server URL and confirm:]]<div class="code"><code>{{URL}}</code><button class="pill">[[Copy]]</button></div></li>
+        <li>[[When this site’s sign-in page opens, enter your API ID, API hash and invite, then scan the QR code with your phone.]]</li>
+      </ol></div></details>
     <div class="row"><span class="tile">{{LOGO_CURSOR}}</span><div class="grow"><b>Cursor</b></div><a class="pill" href="{{CURSOR_LINK}}" aria-label="[[Add to]] Cursor">[[Add]]</a></div>
     <div class="row"><span class="tile">{{LOGO_VSCODE}}</span><div class="grow"><b>VS Code</b></div><a class="pill" href="{{VSCODE_LINK}}" aria-label="[[Add to]] VS Code">[[Add]]</a></div>
-    <details name="app"><summary class="row"><span class="tile">{{LOGO_CHATGPT}}</span><div class="grow"><b>ChatGPT</b></div><span class="pill">[[Steps]]</span></summary>
-      <div class="how"><ol><li>[[In ChatGPT settings, turn on developer mode. It isn’t available on every plan.]]</li><li>[[Create a custom app and paste this address:]]</li></ol><div class="code"><code>{{URL}}</code><button class="pill">[[Copy]]</button></div><p>[[Choose OAuth if ChatGPT asks how to sign in.]]</p></div></details>
     <details name="app"><summary class="row"><span class="tile">{{LOGO_CLAUDE_CODE}}</span><div class="grow"><b>Claude Code</b></div><span class="pill">[[Steps]]</span></summary>
       <div class="how"><p>[[Run this in a terminal:]]</p><div class="code"><code>claude mcp add --transport http --scope user telegram {{URL}}</code><button class="pill">[[Copy]]</button></div><p>[[Then type <b>/mcp</b> in Claude Code and sign in to telegram.]]</p></div></details>
     <details name="app"><summary class="row"><span class="tile">{{LOGO_CODEX}}</span><div class="grow"><b>Codex</b></div><span class="pill">[[Steps]]</span></summary>
       <div class="how"><p>[[Run these in a terminal, one after the other:]]</p><div class="code"><code>codex mcp add telegram --url {{URL}}</code><button class="pill">[[Copy]]</button></div><div class="code"><code>codex mcp login telegram</code><button class="pill">[[Copy]]</button></div></div></details>
   </div>
-  <p class="note">[[After you add it, your app opens a sign-in page here.]]</p>
+  <p class="note">[[In Claude, press Add in the window that opens, then Connect. Any app then shows this site’s sign-in page.]]</p>
 
   <h2 class="title">[[Another app]]</h2>
   <div class="group"><div class="row"><div class="grow"><code>{{URL}}</code></div><button class="pill">[[Copy]]</button></div></div>
