@@ -46,6 +46,7 @@ import httpx
 from telethon import errors, events
 from telethon.tl import functions, types
 
+from telegram_mcp import identity, speech
 from telegram_mcp.floodgate import TelegramRateLimitedError
 from telegram_mcp.runtime import (
     _CURRENT_ACCOUNT,
@@ -64,7 +65,7 @@ from telegram_mcp.runtime import (
 # ---------------------------------------------------------------------------
 
 _TRANSCRIBE_MODES = {"off", "on-demand", "auto"}
-ENGINES = {"telegram", "groq", "openai", "whisper"}
+ENGINES = {"telegram", "groq", "openai", "whisper"} | set(speech.PROVIDERS)
 
 GROQ_TRANSCRIBE_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 GROQ_MODEL = "whisper-large-v3-turbo"
@@ -217,6 +218,8 @@ def engine_config_error(engine: str) -> Optional[str]:
 
     Checked before any download, so a misconfigured engine costs nothing.
     """
+    if engine in speech.PROVIDERS:
+        return speech.PROVIDERS[engine].unavailable()
     if engine == "groq" and not os.getenv("GROQ_API_KEY"):
         return (
             "GROQ_API_KEY is not configured on this server. "
@@ -273,6 +276,10 @@ DEFAULT_CACHE_DIR = "data/transcripts"
 
 
 def cache_dir() -> Path:
+    if identity.multi_user():
+        # Private chats number their messages per account, so a shared cache could
+        # answer one person with another person's voice message.
+        return identity.require().cache
     raw = os.getenv("TELEGRAM_TRANSCRIPT_CACHE_DIR")
     if raw:
         d = Path(raw)
@@ -837,6 +844,22 @@ def _run_whisper_segments(data: bytes, settings: tuple, language: Optional[str])
 _FORMAT_REJECTED = {400, 404, 415, 422}
 
 
+async def _transcribe_via_provider(name: str, data: bytes) -> dict:
+    """Any engine from telegram_mcp.speech, as this module's status dict."""
+    try:
+        result = await speech.PROVIDERS[name].transcribe(data, transcribe_language())
+    except speech.SpeechError as e:
+        return {"status": "error", "error": f"{name} failed: {e}"}
+    if not result.text:
+        return {"status": "error", "error": f"empty transcript from {name}"}
+    return {
+        "status": "ok",
+        "text": result.text,
+        "lang": result.language,
+        "segments": [vars(segment) for segment in result.segments],
+    }
+
+
 async def transcribe_audio(
     data: bytes, engine: str, filename: str = "audio.flac", mime: str = "audio/flac"
 ) -> dict:
@@ -856,6 +879,9 @@ async def transcribe_audio(
     if error:
         return {"status": "error", "error": error}
     language = transcribe_language()
+
+    if engine in speech.PROVIDERS:
+        return await _transcribe_via_provider(engine, data)
 
     if engine == "whisper":
         try:
@@ -921,6 +947,12 @@ async def transcribe(cl, entity, msg, engine: str) -> dict:
         return await _transcribe_via_groq(cl, msg)
     if engine == "whisper":
         return await _transcribe_via_whisper(cl, msg)
+    if engine in speech.PROVIDERS:
+        error = engine_config_error(engine)
+        if error:
+            return {"status": "error", "error": error}
+        data, failure = await _download_audio(cl, msg, None)
+        return failure or await _transcribe_via_provider(engine, bytes(data))
     cfg = http_engine_config(engine)
     if cfg is not None:
         return await _transcribe_via_openai_compatible(cl, msg, cfg)

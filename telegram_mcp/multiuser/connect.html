@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Підключення Telegram</title>
+<style nonce="{{NONCE}}">
+  :root { color-scheme: light dark; --line: #8886; --accent: #1d6fa5; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 27rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 .5rem; }
+  p { margin: 0 0 1rem; }
+  label, legend { font-weight: 600; }
+  label.option { display: flex; gap: .6rem; font-weight: 400; padding: .5rem 0; }
+  label.option b { display: block; }
+  input:not([type=radio]) { width: 100%; font: inherit; padding: .6rem .7rem; margin: .25rem 0 1rem; border: 1px solid var(--line); border-radius: 6px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+  button { font: inherit; font-weight: 600; width: 100%; padding: .7rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #error { color: #c62828; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { #error { color: #ff8a80; } }
+  #qr { background: #fff; border-radius: 6px; padding: .5rem; margin-bottom: 1rem; }
+  #qr svg { display: block; width: 100%; height: auto; }
+  .note { font-size: .875rem; opacity: .8; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Підключити Telegram</h1>
+<p>Доступ отримає <b>{{CLIENT}}</b> ({{HOST}}). Якщо підключення почав не ти, закрий сторінку.</p>
+<p id="error" role="alert" hidden></p>
+
+<form id="keys" autocomplete="off">
+  <p>Створи застосунок на <a href="https://my.telegram.org/apps" target="_blank" rel="noopener noreferrer">my.telegram.org</a> і скопіюй звідти два значення.</p>
+  <label for="api_id">API ID</label>
+  <input id="api_id" name="api_id" inputmode="numeric" required>
+  <label for="api_hash">API hash</label>
+  <input id="api_hash" name="api_hash" type="password" autocomplete="off" required>
+  <label for="invite">Інвайт</label>
+  <input id="invite" name="invite" placeholder="Потрібен лише вперше">
+  <fieldset>
+    <legend>Що дозволити</legend>
+    <label class="option"><input type="radio" name="mode" value="drafts" checked><span><b>Читання і чернетки</b>Нічого не надсилає і не видаляє</span></label>
+    <label class="option"><input type="radio" name="mode" value="full"><span><b>Повний доступ</b>Може писати, редагувати й видаляти від твого імені</span></label>
+  </fieldset>
+  <button>Показати QR-код</button>
+  <p class="note">Ключі й сесія зберігаються зашифрованими. Поки з’єднання активне, вони є в пам’яті сервера, тож його власнику треба довіряти.</p>
+</form>
+
+<section id="scan" hidden>
+  <p>У Telegram на телефоні відкрий <b>Налаштування → Пристрої → Підключити пристрій</b> і відскануй код.</p>
+  <div id="qr"></div>
+</section>
+
+<form id="secret" hidden>
+  <label for="password">Пароль двоетапної перевірки</label>
+  <input id="password" name="password" type="password" autocomplete="off" required>
+  <button>Продовжити</button>
+</form>
+
+<p id="wait" role="status" hidden>З’єднуюся з Telegram…</p>
+
+<script nonce="{{NONCE}}">
+const $ = id => document.getElementById(id);
+const url = location.pathname;
+let timer, lastQr;
+function show(s) {
+  $('error').textContent = s.message || '';
+  $('error').hidden = !s.message;
+  $('keys').hidden = !['form', 'failed'].includes(s.state);
+  $('scan').hidden = s.state !== 'qr';
+  $('secret').hidden = s.state !== 'password';
+  $('wait').hidden = !['connecting', 'done'].includes(s.state);
+  if (s.qr && s.qr !== lastQr) { $('qr').innerHTML = lastQr = s.qr; }
+  for (const b of document.querySelectorAll('button')) b.disabled = false;
+  if (s.state === 'done') { location.replace(s.redirect); return; }
+  clearTimeout(timer);
+  if (['connecting', 'qr'].includes(s.state)) timer = setTimeout(poll, 1500);
+}
+async function poll() {
+  try { show(await (await fetch(url + '/status')).json()); }
+  catch { timer = setTimeout(poll, 3000); }
+}
+async function send(form) {
+  form.querySelector('button').disabled = true;
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+    show(await r.json());
+  } catch { show({ state: form.id === 'keys' ? 'form' : 'password', message: 'Немає зв’язку із сервером. Спробуй ще раз.' }); }
+}
+for (const id of ['keys', 'secret']) $(id).addEventListener('submit', e => {
+  e.preventDefault(); send(e.target); $('password').value = '';
+});
+poll();
+</script>
+</body>
+</html>

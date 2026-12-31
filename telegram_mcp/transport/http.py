@@ -9,6 +9,7 @@ from typing import Any, Optional
 from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from telegram_mcp.identity import multi_user
 from telegram_mcp.media_links import MEDIA_ROUTE_PREFIX, UPLOAD_ROUTE_PREFIX
 from telegram_mcp.transport.protocol import (
     DEFAULT_PROTOCOL_VERSION,
@@ -260,7 +261,9 @@ def patch_fastmcp_streamable_http() -> None:
             from telegram_mcp.transport.event_http import with_events
 
             app = original_streamable_http_app(self, *args, **kwargs)
-            return ProtocolNegotiationMiddleware(with_events(app, self), self)
+            if not multi_user():
+                app = with_events(app, self)
+            return ProtocolNegotiationMiddleware(app, self)
 
         original_sse_app = FastMCP.sse_app
 

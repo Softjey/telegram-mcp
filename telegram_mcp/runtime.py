@@ -109,6 +109,7 @@ from sanitize import (  # noqa: F401 - shared helpers exported to tool modules
     sanitize_dict,
     format_tool_result,
 )
+from telegram_mcp import identity
 from telegram_mcp.client_identity import client_identity_kwargs
 
 
@@ -224,6 +225,8 @@ def parse_schedule_date(
 
 def _require_api_credentials() -> tuple[int, str]:
     """Fail with a readable config error instead of a raw TypeError from int(None)."""
+    if identity.multi_user():
+        return 0, ""  # everyone signs in with their own; the server has none
     api_id_raw = os.getenv("TELEGRAM_API_ID")
     api_hash = os.getenv("TELEGRAM_API_HASH")
     if not api_id_raw or not api_hash:
@@ -277,9 +280,11 @@ install_protocol_compatibility()
 # with "No valid session ID provided". Stdio transport remains unaffected.
 mcp = FastMCP("telegram", stateless_http=True)
 
-from telegram_mcp.event_protocol import install_events
+if not identity.multi_user():
+    # Events and webhooks read process-wide queues that do not know about users.
+    from telegram_mcp.event_protocol import install_events
 
-install_events(mcp)
+    install_events(mcp)
 
 # Annotate all tool results with audience=["user"] so MCP clients know
 # the content is user-generated data, not instructions for the model.
@@ -981,7 +986,12 @@ def _discover_accounts() -> dict[str, TelegramClient]:
 
     Each client is constructed via :func:`_build_client`, which applies any
     matching ``TELEGRAM_PROXY_*`` configuration (optionally per-label).
+
+    In multi-user mode accounts come from the signed-in request, never from env vars.
     """
+    if identity.multi_user():
+        return identity.RequestAccounts()
+
     accounts: dict[str, TelegramClient] = {}
 
     prefix_str = "TELEGRAM_SESSION_STRING_"
@@ -3744,6 +3754,10 @@ def _roots_request_timeout(value: Optional[str] = None) -> Optional[float]:
 async def _get_effective_allowed_roots_with_status(
     ctx: Optional[Context],
 ) -> tuple[List[Path], str]:
+    if identity.multi_user():
+        # Only the caller's own directory; roots a remote client names are paths on
+        # its machine and must not open this server's file system.
+        return [identity.require().files], ROOTS_STATUS_SERVER_ONLY
     fallback_roots = list(SERVER_ALLOWED_ROOTS)
     if ctx is None:
         if fallback_roots:

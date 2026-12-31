@@ -22,6 +22,7 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "cryptography>=45",
     "httpx>=0.28.1",
     "mcp[cli]>=1.30.0,<2",
     "pillow>=13.0.0",
@@ -53,7 +54,10 @@ whisper = [
 
 [tool.setuptools]
 py-modules = ["main", "migrate_session", "sanitize", "session_string_generator"]
-packages = ["telegram_mcp", "telegram_mcp.tools", "telegram_mcp.transport", "telegram_mcp.floodgate"]
+packages = ["telegram_mcp", "telegram_mcp.tools", "telegram_mcp.transport", "telegram_mcp.floodgate", "telegram_mcp.multiuser", "telegram_mcp.speech"]
+
+[tool.setuptools.package-data]
+"telegram_mcp.multiuser" = ["*.html"]
 
 [project.scripts]
 telegram-mcp = "main:main"

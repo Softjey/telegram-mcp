@@ -24,6 +24,8 @@ Connect an MCP client to your Telegram account through Telethon. Search conversa
 
 </details>
 
+> **This fork** adds a [multi-user server](docs/multi-user.md): people sign in with OAuth and a Telegram QR code, credentials are stored encrypted, and voice is transcribed locally with TinyASR.
+
 ## Quick start
 
 Use Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Install from this repository. The `telegram-mcp` package on PyPI belongs to a different project.

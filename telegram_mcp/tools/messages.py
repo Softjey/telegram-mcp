@@ -2,10 +2,12 @@
 
 import base64
 import math
+from collections.abc import MutableMapping
 
 from telegram_mcp.runtime import *
 from telegram_mcp import transcription
 from sanitize import MESSAGE_BODY_MAX_LENGTH
+from telegram_mcp.identity import PerAccountDict
 from telegram_mcp.keyboards import CALLBACK_KINDS, keyboard_of
 from telegram_mcp.audit import record_audit_event
 from pydantic import StrictInt
@@ -274,12 +276,12 @@ def get_reply_quote(msg) -> Optional[dict]:
 GENERAL_TOPIC_ID = 1
 
 # chat id -> {topic id: title}; filled on demand by topic_titles().
-_topic_titles: Dict[int, Dict[int, str]] = {}
+_topic_titles: MutableMapping[int, Dict[int, str]] = PerAccountDict()
 # chat id -> {topic id: monotonic time to ask again}: topics whose title could not
 # be had (deleted, or the lookup failed), so a busy forum does not repeat the call.
-_topic_misses: Dict[int, Dict[int, float]] = {}
+_topic_misses: MutableMapping[int, Dict[int, float]] = PerAccountDict()
 # chat id -> id of the newest topic edit/create service message acted on.
-_topic_actions_seen: Dict[int, int] = {}
+_topic_actions_seen: MutableMapping[int, int] = PerAccountDict()
 TOPIC_MISS_SECONDS = 600.0
 TOPIC_LOOKUP_TIMEOUT = 5.0  # a title is a name: never wait out a flood wait for it
 
@@ -2290,6 +2292,8 @@ async def transcribe_voice(
       self-hosted Parakeet/speaches server.
     - "whisper": a local faster-whisper model on this server. Audio never
       leaves the machine; slower on CPU.
+    - "tinyasr": Telegram's small open model on this server, in a process that
+      exists only while it transcribes. Audio never leaves the machine.
 
     Results are cached per engine, by (chat_id, message_id, engine) - a
     repeat call with the same engine returns the cached text without
@@ -2303,7 +2307,7 @@ async def transcribe_voice(
     Args:
         chat_id: The chat ID or username.
         message_id: The message ID containing the voice/video-note media.
-        engine: "groq", "telegram", "openai" or "whisper".
+        engine: "groq", "telegram", "openai", "whisper" or "tinyasr".
             Defaults to TELEGRAM_TRANSCRIBE_ENGINE (groq unless configured
             otherwise).
     """
