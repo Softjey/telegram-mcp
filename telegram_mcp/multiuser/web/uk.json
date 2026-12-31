@@ -2,11 +2,8 @@
   "Telegram MCP: use Telegram from your AI app": "Telegram MCP: Telegram у твоєму ШІ-застосунку",
   "Connect your Telegram account to Claude, ChatGPT, Cursor, VS Code or Codex.": "Підключи свій Telegram до Claude, ChatGPT, Cursor, VS Code або Codex.",
   "Example conversation": "Приклад розмови",
-  "Your AI app": "Твій ШІ-застосунок",
   "example": "приклад",
   "What did I miss on Telegram today?": "Що нового в Telegram за сьогодні?",
-  "Read 3 chats and listened to a voice message": "Прочитано 3 чати й прослухано голосове",
-  "Olia moved dinner to <b>19:30</b> and asks you to bring dessert. That was in her voice message.": "Оля перенесла вечерю на <b>19:30</b> і просить принести десерт. Це з її голосового.",
   "Your building chat has a video of the new parking layout. Your spot is now <b>14</b>.": "У чаті будинку є відео з новою схемою паркування. Твоє місце тепер <b>14</b>.",
   "Tell her I’ll bring a cake": "Напиши їй, що я принесу торт",
   "Saved a draft in Telegram": "Збережено чернетку в Telegram",
@@ -15,7 +12,6 @@
   "19:30 works! I’ll bring a cake 🍰": "19:30 підходить! Принесу торт 🍰",
   "Ask anything": "Запитай що завгодно",
   "Use Telegram from your AI app": "Telegram у твоєму ШІ-застосунку",
-  "Ask about your chats, voice messages and videos. Your app can read them, find things and draft replies for you.": "Питай про свої чати, голосові та відео. Застосунок прочитає їх, знайде потрібне й підготує чернетки відповідей.",
   "Have these ready": "Що підготувати",
   "API ID and API hash": "API ID та API hash",
   "Two free keys from Telegram, about 2 minutes": "Два безкоштовні ключі від Telegram, приблизно 2 хвилини",
@@ -100,5 +96,10 @@
   "Telegram asks you to wait {n} seconds before trying again.": "Telegram просить зачекати {n} с перед новою спробою.",
   "Too many wrong passwords. Enter your keys to start again.": "Забагато неправильних паролів. Введи ключі, щоб почати знову.",
   "Could not connect to Telegram. Try again.": "Не вдалося підключитися до Telegram. Спробуй ще раз.",
-  "Wrong password. Try again.": "Неправильний пароль. Спробуй ще раз."
+  "Wrong password. Try again.": "Неправильний пароль. Спробуй ще раз.",
+  "Listened to a voice message": "Прослухано голосове повідомлення",
+  "Olia": "Оля",
+  "“Hi! Let’s have dinner at 19:30 instead. And could you bring a dessert?”": "«Привіт! Давай вечеряти о 19:30. І можеш принести десерт?»",
+  "Olia moved dinner to <b>19:30</b> and asks you to bring dessert.": "Оля перенесла вечерю на <b>19:30</b> і просить принести десерт.",
+  "Ask about your chats. Your app reads messages, understands voice messages and videos, and drafts replies for you.": "Питай про свої чати. Застосунок читає повідомлення, розуміє голосові та відео й готує чернетки відповідей."
 }
