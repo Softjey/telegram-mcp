@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import html
+import inspect
 import json
 import re
 import time
@@ -11,6 +12,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import pytest
 from conftest import SECRET_HASH, FakeTelegram, Person
 
+from telegram_mcp.multiuser import logins, pages
 from telegram_mcp.multiuser.store import TABLES, SqliteStore, copy_store
 
 pytestmark = pytest.mark.asyncio
@@ -200,3 +202,33 @@ async def test_home_page_links_carry_the_address(server, person):
     assert json.loads(base64.b64decode(cursor["config"][0])) == {"url": url}
     config = unquote(vscode["url"][0].removeprefix("vscode:mcp/install?"))
     assert json.loads(config) == {"name": "telegram", "type": "http", "url": url}
+
+
+async def test_every_text_is_translated():
+    texts = pages._TEXTS["uk"]
+    for page in pages._PAGES.values():
+        for text in re.findall(r"\[\[(.+?)\]\]", page):
+            assert text in texts, text
+            assert re.findall(r"{{\w+}}", text) == re.findall(r"{{\w+}}", texts[text])
+    source = inspect.getsource(logins.Logins)
+    for text in re.findall(r'"([A-Z][^"]+\.)"', source):
+        if "try again later" not in text:
+            assert pages.translate(re.sub(r"{.*?}", "30", text), "uk") != text, text
+
+
+async def test_language_choice(server, person):
+    http = person("sviat").http
+    assert 'lang="en"' in (await http.get("/")).text
+    uk = await http.get("/", headers={"accept-language": "uk-UA,uk;q=0.9,en;q=0.8"})
+    assert '<html lang="uk">' in uk.text and "[[" not in uk.text and "{{" not in uk.text
+    assert '<html lang="uk">' in (await http.get("/?lang=uk")).text
+    http.cookies.set("lang", "uk")
+    assert '<html lang="uk">' in (await http.get("/connect/none")).text
+    assert "Час на вхід" in (await http.get("/connect/none/status")).json()["message"]
+
+
+async def test_icon(server, person):
+    http = person("sviat").http
+    for path, start in (("/favicon.ico", b"\0\0\1\0"), ("/icon.png", b"\x89PNG")):
+        icon = await http.get(path)
+        assert icon.status_code == 200 and icon.content.startswith(start)

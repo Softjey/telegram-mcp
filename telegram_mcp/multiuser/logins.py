@@ -100,19 +100,20 @@ class Logins:
         login = self._logins.get(request.path_params["id"])
         if login is None:
             return pages.notice(
-                "This link has expired. Start connecting again from your app.", 404
+                request, "This link has expired. Start connecting again from your app.", 404
             )
         # The first browser to open the link owns the sign-in; a copied link is useless.
         if login.cookie is None:
             login.cookie = secrets.token_urlsafe(32)
         elif not self._owns(request, login):
             return pages.notice(
+                request,
                 "This sign-in is already open in another browser. Finish it there or start again.",
                 403,
             )
         host = urlparse(str(login.params.redirect_uri)).hostname or ""
         response = pages.render(
-            "connect.html", CLIENT=login.client_name[:80], HOST=host, NOTICE=""
+            request, "connect.html", CLIENT=login.client_name[:80], HOST=host, NOTICE=""
         )
         response.set_cookie(
             "login",
@@ -133,13 +134,14 @@ class Logins:
         login = self._logins.get(request.path_params["id"])
         if login is None or not self._owns(request, login):
             return _json(
+                request,
                 {
                     "state": "failed",
                     "message": "This sign-in has expired. Start again from your app.",
                 },
                 404,
             )
-        return _json(self._public(login))
+        return _json(request, self._public(login))
 
     @staticmethod
     def _public(login: Login) -> dict:
@@ -154,6 +156,7 @@ class Logins:
         login = self._logins.get(request.path_params["id"])
         if login is None or not self._owns(request, login):
             return _json(
+                request,
                 {
                     "state": "failed",
                     "message": "This sign-in has expired. Start again from your app.",
@@ -161,27 +164,29 @@ class Logins:
                 404,
             )
         if request.headers.get("origin") != self._url:
-            return _json({"message": "This request came from another site."}, 403)
+            return _json(request, {"message": "This request came from another site."}, 403)
         data = await _read(request)
         if data is None:
             return _json(
-                {"message": "The form could not be read. Reload the page and try again."}, 400
+                request,
+                {"message": "The form could not be read. Reload the page and try again."},
+                400,
             )
 
         if login.state == "password" and "password" in data:
             if login.answer is not None and not login.answer.done():
                 login.state, login.message = "connecting", ""
                 login.answer.set_result(data["password"])
-            return _json(self._public(login))
+            return _json(request, self._public(login))
         if login.state not in ("form", "failed"):
-            return _json(self._public(login))
+            return _json(request, self._public(login))
 
         problem = await self._check(data)
         if problem:
-            return _json({"state": "form", "message": problem}, 400)
+            return _json(request, {"state": "form", "message": problem}, 400)
         login.state, login.message = "connecting", ""
         login.task = asyncio.create_task(self._run(login, data))
-        return _json(self._public(login))
+        return _json(request, self._public(login))
 
     async def _check(self, data: dict) -> str:
         api_id, api_hash = data.get("api_id", ""), data.get("api_hash", "").lower()
@@ -295,5 +300,7 @@ class _TooManyPasswords(Exception):
     pass
 
 
-def _json(data: dict, status: int = 200) -> JSONResponse:
+def _json(request: Request, data: dict, status: int = 200) -> JSONResponse:
+    if data.get("message"):
+        data["message"] = pages.translate(data["message"], pages.language(request))
     return JSONResponse(data, status, headers=pages.HEADERS)

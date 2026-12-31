@@ -2,14 +2,14 @@
   color-scheme: light dark;
   --page: #efeff4; --cell: #fff; --ink: #000; --soft: #6b6b73; --line: #0000001c;
   --blue: #1a73c9; --press: #155fa8; --link: #1a6fc0; --bad: #c9302c;
-  --in: #fff; --out: #e3fbca; --out-soft: #3f7f35; --glass: #ffffffb8; --rim: #ffffffd9;
+  --app: #fff; --bubble: #f1f1f3; --out: #e3fbca; --out-soft: #3f7f35; --glass: #ffffffb8; --rim: #ffffffd9;
   --a: #dbddbb; --b: #6ba587; --c: #d5d88d; --d: #88b884; --doodle: #1f5a3c; --doodle-ink: .17;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --page: #000; --cell: #1c1c1e; --ink: #fff; --soft: #a0a0a8; --line: #ffffff24;
     --blue: #2676c4; --press: #1e65ab; --link: #6ab4ff; --bad: #ff8078;
-    --in: #212124; --out: #2b5278; --out-soft: #a9cdf0; --glass: #2a2a2eb8; --rim: #ffffff26;
+    --app: #212121; --bubble: #303030; --out: #2b5278; --out-soft: #a9cdf0; --glass: #2a2a2eb8; --rim: #ffffff26;
     --a: #15202e; --b: #1d3448; --c: #1a2540; --d: #17303a; --doodle: #9cc8e8; --doodle-ink: .11;
   }
 }
@@ -57,3 +57,7 @@ a:hover { text-decoration: underline; }
   color: var(--link); background: color-mix(in srgb, var(--link) 13%, transparent); cursor: pointer;
 }
 .pill:hover { background: color-mix(in srgb, var(--link) 22%, transparent); text-decoration: none; }
+
+.langs { display: flex; justify-content: flex-end; gap: .25rem; margin-bottom: 1rem; font-size: .9375rem; }
+.langs a { padding: .35rem .85rem; border-radius: 99px; color: var(--soft); }
+.langs a[aria-current] { background: var(--cell); color: var(--ink); font-weight: 600; }

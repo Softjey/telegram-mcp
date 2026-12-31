@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{LANG}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect Telegram</title>
+<title>[[Connect Telegram]]</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
 <style nonce="{{NONCE}}">
 {{STYLE}}
 main { max-width: 29rem; margin: 0 auto; padding: clamp(1.5rem, 7vh, 4.5rem) .75rem 3rem; }
 .intro { padding: 0 1rem; text-align: center; }
-.face { width: 5.25rem; height: 5.25rem; }
+.intro > svg { width: 5.25rem; height: 5.25rem; }
 .intro h1 { margin: .75rem 0 .5rem; font-size: 1.75rem; }
 .intro p { color: var(--soft); }
 form, #scan, #wait, #error, #sent { margin-top: 1.5rem; }
@@ -41,10 +42,11 @@ form .button { margin-top: 1.5rem; }
 </head>
 <body>
 <main data-notice="{{NOTICE}}">
+  {{LANGS}}
   <header class="intro" id="intro">
-    <svg class="face" viewBox="0 0 84 84" aria-hidden="true"><defs><linearGradient id="face" x2="0" y2="1"><stop stop-color="#72d5fd"/><stop offset="1" stop-color="#2a9ef1"/></linearGradient></defs><circle cx="42" cy="42" r="42" fill="url(#face)"/><path d="M29 27h26a9 9 0 0 1 9 9v10a9 9 0 0 1-9 9H42l-11 9v-9h-2a9 9 0 0 1-9-9V36a9 9 0 0 1 9-9z" fill="#fff"/><path d="M33 44v-5M39 47V36M45 45v-7M51 43v-3" stroke="#2a9ef1" stroke-width="3" stroke-linecap="round"/></svg>
-    <h1>Connect Telegram to {{CLIENT}}</h1>
-    <p>You’ll go back to {{HOST}} when it’s done. If you didn’t start this, close the page.</p>
+    {{LOGO_TELEGRAM}}
+    <h1>[[Connect Telegram to {{CLIENT}}]]</h1>
+    <p>[[You’ll go back to {{HOST}} when it’s done. If you didn’t start this, close the page.]]</p>
   </header>
 
   <p id="error" role="alert" hidden></p>
@@ -53,41 +55,42 @@ form .button { margin-top: 1.5rem; }
     <div class="group">
       <label class="field">API ID <input name="api_id" inputmode="numeric" required></label>
       <label class="field">API hash <input name="api_hash" type="password" autocomplete="off" required></label>
-      <label class="field">Invite <input name="invite" placeholder="Only the first time"></label>
+      <label class="field">[[Invite]] <input name="invite" placeholder="[[Only the first time]]"></label>
     </div>
-    <p class="note">Create an app at <a href="https://my.telegram.org/apps" target="_blank" rel="noopener noreferrer">my.telegram.org</a> to get the API ID and hash.</p>
+    <p class="note"><a href="/#keys" target="_blank" rel="noopener">[[Where to get the API ID and hash]]</a></p>
     <fieldset>
-      <legend class="title">What {{CLIENT}} can do</legend>
+      <legend class="title">[[What {{CLIENT}} can do]]</legend>
       <div class="group">
-        <label class="row pick"><input type="radio" name="mode" value="drafts" checked><span class="grow"><b>Read and draft</b><span class="sub">Never sends or deletes messages</span></span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11.5l5 5L18.500 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
-        <label class="row pick"><input type="radio" name="mode" value="full"><span class="grow"><b>Full access</b><span class="sub">Can send, edit and delete as you</span></span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11.5l5 5L18.500 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+        <label class="row pick"><input type="radio" name="mode" value="drafts" checked><span class="grow"><b>[[Read and draft]]</b><span class="sub">[[Saves drafts, you press send in Telegram]]</span></span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11.5l5 5L18.500 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+        <label class="row pick"><input type="radio" name="mode" value="full"><span class="grow"><b>[[Full access]]</b><span class="sub">[[Can send, edit and delete as you]]</span></span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11.5l5 5L18.500 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
       </div>
+      <p class="note">[[Want to approve each message yourself? Pick full access and set {{CLIENT}} to ask before it uses a tool.]]</p>
     </fieldset>
-    <button class="button">Show QR code</button>
+    <button class="button">[[Show QR code]]</button>
   </form>
 
   <p id="sent" hidden></p>
 
   <section class="wall" id="scan" hidden>
     {{WALL}}
-    <div id="qr" role="img" aria-label="QR code for signing in to Telegram"></div>
+    <div id="qr" role="img" aria-label="[[QR code for signing in to Telegram]]"></div>
     <ol class="steps">
-      <li>Open Telegram on your phone</li>
-      <li>Go to <b>Settings</b>, then <b>Devices</b>, then <b>Link Desktop Device</b></li>
-      <li>Point your phone at this code</li>
+      <li>[[Open Telegram on your phone]]</li>
+      <li>[[Go to <b>Settings</b>, then <b>Devices</b>, then <b>Link Desktop Device</b>]]</li>
+      <li>[[Point your phone at this code]]</li>
     </ol>
   </section>
 
   <form id="secret" hidden>
-    <h2 class="title">Two-step verification</h2>
-    <div class="group"><label class="field">Password <input id="password" name="password" type="password" autocomplete="off" required></label></div>
-    <p class="note">Your Telegram account asks for this password on new devices.</p>
-    <button class="button">Finish connecting</button>
+    <h2 class="title">[[Two-step verification]]</h2>
+    <div class="group"><label class="field">[[Password]] <input id="password" name="password" type="password" autocomplete="off" required></label></div>
+    <p class="note">[[Your Telegram account asks for this password on new devices.]]</p>
+    <button class="button">[[Finish connecting]]</button>
   </form>
 
   <p id="wait" role="status" hidden><i aria-hidden="true"></i><span id="doing"></span></p>
 
-  <p class="note" id="trust" hidden>Unofficial project, not made by Telegram. Your keys and session are stored encrypted. While you’re connected they’re also in this server’s memory, so use it only if you trust the person who runs it.</p>
+  <p class="note" id="trust" hidden>[[Unofficial project, not made by Telegram. Your keys and session are stored encrypted. While you’re connected they’re also in this server’s memory, so use it only if you trust the person who runs it.]]</p>
 </main>
 
 <script nonce="{{NONCE}}">
@@ -102,7 +105,7 @@ function show(s) {
   $('scan').hidden = s.state !== 'qr';
   $('secret').hidden = s.state !== 'password';
   $('wait').hidden = !['connecting', 'done'].includes(s.state);
-  $('doing').textContent = s.state === 'done' ? 'Connected. Taking you back…' : 'Contacting Telegram…';
+  $('doing').textContent = s.state === 'done' ? '[[Connected. Taking you back…]]' : '[[Contacting Telegram…]]';
   $('error').textContent = s.message || '';
   $('error').hidden = !s.message;
   if (s.qr && s.qr !== lastQr) $('qr').innerHTML = lastQr = s.qr;
@@ -121,11 +124,11 @@ async function poll() {
 async function send(form) {
   form.querySelector('button').disabled = true;
   const data = Object.fromEntries(new FormData(form));
-  if (form.id === 'keys') $('sent').textContent = `API ID ${data.api_id}, ${data.mode === 'full' ? 'full access' : 'read and draft'}`;
+  if (form.id === 'keys') $('sent').textContent = `API ID ${data.api_id}, ${data.mode === 'full' ? '[[full access]]' : '[[read and draft]]'}`;
   try {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     show(await r.json());
-  } catch { show({ state: form.id === 'keys' ? 'form' : 'password', message: 'Can’t reach this server. Check your connection and try again.' }); }
+  } catch { show({ state: form.id === 'keys' ? 'form' : 'password', message: '[[Can’t reach this server. Check your connection and try again.]]' }); }
 }
 for (const id of ['keys', 'secret']) $(id).addEventListener('submit', e => {
   e.preventDefault(); send(e.target); $('password').value = '';

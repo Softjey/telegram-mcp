@@ -22,6 +22,7 @@ from mcp.server.transport_security import TransportSecuritySettings  # noqa: E40
 from mcp.types import (  # noqa: E402
     CallToolRequest,
     CallToolResult,
+    Icon,
     ListToolsRequest,
     ServerResult,
     TextContent,
@@ -138,9 +139,15 @@ class Server:
         mcp.custom_route(path + "/status", ["GET"])(self.logins.status)
         mcp.custom_route("/health", ["GET"])(_health)
         mcp.custom_route("/", ["GET"])(self._home)
+        for path in pages.ICON_PATHS:
+            mcp.custom_route(path, ["GET"])(pages.icon)
+        mcp._mcp_server.website_url = self.url
+        mcp._mcp_server.icons = [
+            Icon(src=f"{self.url}/icon.png", mimeType="image/png", sizes=["256x256"])
+        ]
 
-    async def _home(self, _request):
-        return pages.home(f"{self.url}/mcp")
+    async def _home(self, request):
+        return pages.home(request, f"{self.url}/mcp")
 
     def app(self):
         return create_streamable_http_app(mcp)

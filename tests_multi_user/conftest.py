@@ -19,6 +19,7 @@ os.environ["TELEGRAM_MULTI_USER"] = "1"
 
 import httpx  # noqa: E402
 import pytest_asyncio  # noqa: E402
+from sse_starlette.sse import AppStatus  # noqa: E402
 import uvicorn  # noqa: E402
 from telethon import errors  # noqa: E402
 
@@ -27,6 +28,9 @@ from telegram_mcp.multiuser.app import Server  # noqa: E402
 from telegram_mcp.multiuser.store import Invite, SqliteStore  # noqa: E402
 
 CALLBACK = "https://claude.ai/api/mcp/auth_callback"
+# This flag is global: one test's server stopping would cut the streams of the next one.
+AppStatus.disable_automatic_graceful_drain()
+
 SECRET_HASH = {"sviat": "a" * 32, "oleh": "b" * 32}
 API_ID = {"sviat": 111111, "oleh": 222222}
 USER_ID = {"sviat": 1001, "oleh": 1002}
