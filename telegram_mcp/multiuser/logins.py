@@ -3,15 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-import html
 import io
 import json
 import logging
-import re
 import secrets
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
@@ -19,10 +16,10 @@ import qrcode
 import qrcode.image.svg
 from mcp.server.auth.provider import AuthorizationParams, AuthorizeError
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, Response
+from starlette.responses import JSONResponse, Response
 from telethon import errors
 
-from telegram_mcp.multiuser import policy, vault
+from telegram_mcp.multiuser import pages, policy, vault
 from telegram_mcp.multiuser.pool import telegram_client
 from telegram_mcp.multiuser.store import NotInvited, Store
 
@@ -33,7 +30,6 @@ MAX_LOGINS = 200  # opened pages
 MAX_CONNECTED = 20  # of them, talking to Telegram
 MAX_PASSWORDS = 5
 MAX_BODY = 4096
-PAGE = (Path(__file__).parent / "connect.html").read_text(encoding="utf-8")
 
 
 @dataclass
@@ -103,19 +99,21 @@ class Logins:
     async def page(self, request: Request) -> Response:
         login = self._logins.get(request.path_params["id"])
         if login is None:
-            return _html(
-                "This link has expired. Start connecting again from your app.", status=404
+            return pages.notice(
+                "This link has expired. Start connecting again from your app.", 404
             )
         # The first browser to open the link owns the sign-in; a copied link is useless.
         if login.cookie is None:
             login.cookie = secrets.token_urlsafe(32)
         elif not self._owns(request, login):
-            return _html(
+            return pages.notice(
                 "This sign-in is already open in another browser. Finish it there or start again.",
-                status=403,
+                403,
             )
         host = urlparse(str(login.params.redirect_uri)).hostname or ""
-        response = _html(client=login.client_name[:80], host=host)
+        response = pages.render(
+            "connect.html", CLIENT=login.client_name[:80], HOST=host, NOTICE=""
+        )
         response.set_cookie(
             "login",
             login.cookie,
@@ -297,27 +295,5 @@ class _TooManyPasswords(Exception):
     pass
 
 
-_HEADERS = {
-    "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-}
-
-
 def _json(data: dict, status: int = 200) -> JSONResponse:
-    return JSONResponse(data, status, headers=_HEADERS)
-
-
-def _html(
-    notice: str = "", *, status: int = 200, client: str = "", host: str = ""
-) -> HTMLResponse:
-    """The sign-in page, or only a notice in its place."""
-    nonce = secrets.token_urlsafe(16)
-    values = {"NONCE": nonce, "NOTICE": notice, "CLIENT": client, "HOST": host}
-    body = re.sub(r"{{(\w+)}}", lambda m: html.escape(values[m[1]], quote=True), PAGE)
-    csp = (
-        f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; "
-        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-    )
-    return HTMLResponse(body, status, headers=_HEADERS | {"Content-Security-Policy": csp})
+    return JSONResponse(data, status, headers=pages.HEADERS)

@@ -1,0 +1,59 @@
+:root {
+  color-scheme: light dark;
+  --page: #efeff4; --cell: #fff; --ink: #000; --soft: #6b6b73; --line: #0000001c;
+  --blue: #1a73c9; --press: #155fa8; --link: #1a6fc0; --bad: #c9302c;
+  --in: #fff; --out: #e3fbca; --out-soft: #3f7f35; --glass: #ffffffb8; --rim: #ffffffd9;
+  --a: #dbddbb; --b: #6ba587; --c: #d5d88d; --d: #88b884; --doodle: #1f5a3c; --doodle-ink: .17;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #000; --cell: #1c1c1e; --ink: #fff; --soft: #a0a0a8; --line: #ffffff24;
+    --blue: #2676c4; --press: #1e65ab; --link: #6ab4ff; --bad: #ff8078;
+    --in: #212124; --out: #2b5278; --out-soft: #a9cdf0; --glass: #2a2a2eb8; --rim: #ffffff26;
+    --a: #15202e; --b: #1d3448; --c: #1a2540; --d: #17303a; --doodle: #9cc8e8; --doodle-ink: .11;
+  }
+}
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 1.0625rem/1.38 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+h1 { font-size: 2rem; line-height: 1.12; letter-spacing: -.022em; text-wrap: balance; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+/* Chat wallpaper: four soft colours under a line pattern. */
+.wall { position: relative; isolation: isolate; overflow: hidden; background: var(--b); }
+.wall > svg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; color: var(--doodle); opacity: var(--doodle-ink); }
+.wall::before {
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  background:
+    radial-gradient(circle at 15% 10%, var(--a), transparent 60%), radial-gradient(circle at 90% 15%, var(--b), transparent 60%),
+    radial-gradient(circle at 85% 90%, var(--c), transparent 60%), radial-gradient(circle at 10% 90%, var(--d), transparent 60%);
+}
+
+/* Grouped rows, as in Telegram's settings. */
+.title { margin: 1.9rem 1.1rem .5rem; font-size: 1.0625rem; font-weight: 600; }
+.group { background: var(--cell); border-radius: 26px; overflow: hidden; }
+.note { margin: .5rem 1.1rem 0; color: var(--soft); font-size: .875rem; }
+.row { position: relative; display: flex; align-items: center; gap: .85rem; min-height: 3.35rem; padding: .6rem 1.1rem; }
+.group > * + *::before { content: ""; position: absolute; top: 0; right: 1.1rem; left: 1.1rem; border-top: 1px solid var(--line); }
+.group > * { position: relative; }
+.grow { flex: 1; min-width: 0; }
+.grow b { font-weight: 600; }
+.sub { display: block; color: var(--soft); font-size: .9rem; }
+.button {
+  display: block; width: 100%; min-height: 3.2rem; padding: .8rem 1.2rem; border: 0; border-radius: 99px;
+  background: var(--blue); color: #fff; font: inherit; font-weight: 600; text-align: center; cursor: pointer;
+}
+.button:hover { background: var(--press); text-decoration: none; }
+.button:disabled { opacity: .55; cursor: default; }
+.pill {
+  flex: none; padding: .4rem .95rem; border: 0; border-radius: 99px; font: inherit; font-size: .9375rem; font-weight: 600;
+  color: var(--link); background: color-mix(in srgb, var(--link) 13%, transparent); cursor: pointer;
+}
+.pill:hover { background: color-mix(in srgb, var(--link) 22%, transparent); text-decoration: none; }

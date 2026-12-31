@@ -31,7 +31,7 @@ from telethon.errors import RPCError  # noqa: E402
 
 import telegram_mcp.tools  # noqa: E402,F401 - registers the tools
 from telegram_mcp import identity  # noqa: E402
-from telegram_mcp.multiuser import policy  # noqa: E402
+from telegram_mcp.multiuser import pages, policy  # noqa: E402
 from telegram_mcp.multiuser.logins import Logins  # noqa: E402
 from telegram_mcp.multiuser.oauth import Provider  # noqa: E402
 from telegram_mcp.multiuser.pool import Busy, SessionPool, SignedOut, telegram_client  # noqa: E402
@@ -137,6 +137,10 @@ class Server:
         mcp.custom_route(path, ["POST"])(self.logins.submit)
         mcp.custom_route(path + "/status", ["GET"])(self.logins.status)
         mcp.custom_route("/health", ["GET"])(_health)
+        mcp.custom_route("/", ["GET"])(self._home)
+
+    async def _home(self, _request):
+        return pages.home(f"{self.url}/mcp")
 
     def app(self):
         return create_streamable_http_app(mcp)

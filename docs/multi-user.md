@@ -26,7 +26,7 @@ They add `https://tg.example.com/mcp` to their client and follow the sign-in pag
 | `DATABASE_URL` | `sqlite:///absolute/path.db` | `sqlite:////data/telegram-mcp.db` in the image |
 | `SESSION_IDLE_SECONDS` | Disconnect from Telegram after this long without calls | `300` |
 | `MAX_ACTIVE_SESSIONS` | Connections open at once | `40` |
-| `OAUTH_REDIRECT_HOSTS` | Hosts of web clients that may sign in; localhost always may | `claude.ai,claude.com` |
+| `OAUTH_REDIRECT_HOSTS` | Hosts of extra web clients that may sign in; localhost and the ChatGPT, Cursor and VS Code callbacks always may | `claude.ai,claude.com` |
 | `TELEGRAM_TRANSCRIBE_ENGINE` | Speech engine | `tinyasr` in the image |
 
 Run one instance: a Telegram session must not be used from two servers at once.

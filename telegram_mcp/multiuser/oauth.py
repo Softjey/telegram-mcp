@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import time
 from urllib.parse import urlparse
@@ -32,6 +33,14 @@ REFRESH_GRACE_SECONDS = 120
 MAX_CLIENT_BYTES = 8192
 
 DEFAULT_REDIRECT_HOSTS = frozenset({"claude.ai", "claude.com"})
+# Hosts that also serve other things are limited to their OAuth callbacks.
+REDIRECTS = (
+    "cursor://anysphere.cursor-mcp/oauth/callback",
+    "https://www.cursor.com/agents/mcp/oauth/callback",
+    "https://vscode.dev/redirect",
+    "https://chatgpt.com/connector_platform_oauth_redirect",
+)
+CHATGPT_CALLBACK = re.compile(r"https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]+")
 LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 
 
@@ -46,13 +55,19 @@ class Provider(OAuthAuthorizationServerProvider[AuthorizationCode, RefreshToken,
 
     def _redirect_allowed(self, uri) -> bool:
         """Codes go only to known apps: a stranger's site must not receive one."""
+        if str(uri) in REDIRECTS or CHATGPT_CALLBACK.fullmatch(str(uri)):
+            return True
         url = urlparse(str(uri))
         if url.scheme == "http":
             return url.hostname in LOOPBACK
         return url.scheme == "https" and url.port in (None, 443) and url.hostname in self._hosts
 
     async def register_client(self, client_info: OAuthClientInformationFull) -> None:
-        if not all(self._redirect_allowed(uri) for uri in client_info.redirect_uris or []):
+        # Apps list several addresses; keep the known ones, the others stay unusable.
+        client_info.redirect_uris = [
+            uri for uri in client_info.redirect_uris or [] if self._redirect_allowed(uri)
+        ]
+        if not client_info.redirect_uris:
             raise RegistrationError(
                 "invalid_redirect_uri", "This server does not work with that application."
             )

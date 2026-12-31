@@ -57,7 +57,7 @@ py-modules = ["main", "migrate_session", "sanitize", "session_string_generator"]
 packages = ["telegram_mcp", "telegram_mcp.tools", "telegram_mcp.transport", "telegram_mcp.floodgate", "telegram_mcp.multiuser", "telegram_mcp.speech"]
 
 [tool.setuptools.package-data]
-"telegram_mcp.multiuser" = ["*.html"]
+"telegram_mcp.multiuser" = ["web/*"]
 
 [project.scripts]
 telegram-mcp = "main:main"

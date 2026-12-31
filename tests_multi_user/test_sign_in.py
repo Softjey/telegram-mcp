@@ -1,7 +1,12 @@
 """Sign-in, tokens, invites and what is left in the database."""
 
 import asyncio
+import base64
+import html
+import json
+import re
 import time
+from urllib.parse import parse_qs, unquote, urlparse
 
 import pytest
 from conftest import SECRET_HASH, FakeTelegram, Person
@@ -113,6 +118,10 @@ async def test_codes_go_only_to_known_apps(server, person):
         "https://claude.ai:8443/cb",
         "http://claude.ai/cb",
         "https://user@evil.example/claude.ai",
+        "https://chatgpt.com/share/x",
+        "https://chatgpt.com/connector/oauth/../../share/x",
+        "https://vscode.dev/redirect?url=https://evil.example",
+        "cursor://evil/oauth/callback",
     ):
         assert (await someone.register(uri)).status_code == 400, uri
     assert (await someone.register("http://localhost:5123/callback")).status_code == 201
@@ -149,3 +158,45 @@ async def test_the_store_can_be_copied(server, person, tmp_path):
         assert who.label == "tg1001"
     await copy.close()
     assert isinstance(sviat, Person)
+
+
+async def test_supported_apps_can_register(server, person):
+    someone = person("sviat")
+    for uri in (
+        "https://chatgpt.com/connector/oauth/Abc_1-2",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "https://vscode.dev/redirect",
+        "http://127.0.0.1:33418/",
+        "cursor://anysphere.cursor-mcp/oauth/callback",
+    ):
+        assert (await someone.register(uri)).status_code == 201, uri
+
+
+async def test_an_unknown_address_is_unusable_beside_a_known_one(server, person):
+    http = person("sviat").http
+    uris = ["http://localhost:8787/callback", "https://evil.example/cb"]
+    body = {"redirect_uris": uris, "token_endpoint_auth_method": "none"}
+    client = (await http.post("/register", json=body)).json()["client_id"]
+    params = {
+        "response_type": "code",
+        "client_id": client,
+        "code_challenge": "x" * 43,
+        "code_challenge_method": "S256",
+    }
+    good, bad = [
+        await http.get("/authorize", params=params | {"redirect_uri": uri}) for uri in uris
+    ]
+    assert "/connect/" in good.headers["location"]
+    assert bad.status_code == 400 and "location" not in bad.headers
+
+
+async def test_home_page_links_carry_the_address(server, person):
+    page = await person("sviat").http.get("/")
+    assert page.status_code == 200 and "{{" not in page.text
+    links = [html.unescape(x) for x in re.findall(r'class="pill" href="([^"]+)"', page.text)]
+    claude, cursor, vscode = [parse_qs(urlparse(link).query) for link in links]
+    url = server.url + "/mcp"
+    assert claude["connectorUrl"] == [url]
+    assert json.loads(base64.b64decode(cursor["config"][0])) == {"url": url}
+    config = unquote(vscode["url"][0].removeprefix("vscode:mcp/install?"))
+    assert json.loads(config) == {"name": "telegram", "type": "http", "url": url}
