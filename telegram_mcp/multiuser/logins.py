@@ -7,6 +7,7 @@ import html
 import io
 import json
 import logging
+import re
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -102,21 +103,19 @@ class Logins:
     async def page(self, request: Request) -> Response:
         login = self._logins.get(request.path_params["id"])
         if login is None:
-            return _html("Посилання застаріло. Почни підключення в Claude ще раз.", 404)
+            return _html(
+                "This link has expired. Start connecting again from your app.", status=404
+            )
         # The first browser to open the link owns the sign-in; a copied link is useless.
         if login.cookie is None:
             login.cookie = secrets.token_urlsafe(32)
         elif not self._owns(request, login):
-            return _html("Це підключення вже відкрите в іншому браузері.", 403)
-        nonce = secrets.token_urlsafe(16)
-        body = PAGE
-        for name, value in {
-            "NONCE": nonce,
-            "CLIENT": login.client_name[:80],
-            "HOST": urlparse(str(login.params.redirect_uri)).hostname or "",
-        }.items():
-            body = body.replace("{{" + name + "}}", html.escape(value, quote=True))
-        response = _html(body, nonce=nonce, raw=True)
+            return _html(
+                "This sign-in is already open in another browser. Finish it there or start again.",
+                status=403,
+            )
+        host = urlparse(str(login.params.redirect_uri)).hostname or ""
+        response = _html(client=login.client_name[:80], host=host)
         response.set_cookie(
             "login",
             login.cookie,
@@ -135,7 +134,13 @@ class Logins:
     async def status(self, request: Request) -> Response:
         login = self._logins.get(request.path_params["id"])
         if login is None or not self._owns(request, login):
-            return _json({"state": "failed", "message": "Час вийшов. Почни ще раз у Claude."}, 404)
+            return _json(
+                {
+                    "state": "failed",
+                    "message": "This sign-in has expired. Start again from your app.",
+                },
+                404,
+            )
         return _json(self._public(login))
 
     @staticmethod
@@ -150,12 +155,20 @@ class Logins:
     async def submit(self, request: Request) -> Response:
         login = self._logins.get(request.path_params["id"])
         if login is None or not self._owns(request, login):
-            return _json({"state": "failed", "message": "Час вийшов. Почни ще раз у Claude."}, 404)
+            return _json(
+                {
+                    "state": "failed",
+                    "message": "This sign-in has expired. Start again from your app.",
+                },
+                404,
+            )
         if request.headers.get("origin") != self._url:
-            return _json({"message": "Запит з іншого сайту."}, 403)
+            return _json({"message": "This request came from another site."}, 403)
         data = await _read(request)
         if data is None:
-            return _json({"message": "Незрозумілий запит."}, 400)
+            return _json(
+                {"message": "The form could not be read. Reload the page and try again."}, 400
+            )
 
         if login.state == "password" and "password" in data:
             if login.answer is not None and not login.answer.done():
@@ -175,17 +188,17 @@ class Logins:
     async def _check(self, data: dict) -> str:
         api_id, api_hash = data.get("api_id", ""), data.get("api_hash", "").lower()
         if not (api_id.isascii() and api_id.isdigit() and 0 < int(api_id[:12]) < 2**31):
-            return "API ID має бути числом."
+            return "API ID must be a number."
         if len(api_hash) != 32 or set(api_hash) - set("0123456789abcdef"):
-            return "API hash має складатися з 32 символів: цифри та літери a–f."
+            return "API hash must be 32 characters: digits and letters a to f."
         if data.get("mode") not in policy.MODES:
-            return "Обери рівень доступу."
+            return "Choose an access level."
         invite = data.get("invite", "")
         if invite and not await self._store.invite_valid(vault.fingerprint(invite)):
-            return "Цей інвайт недійсний або вже використаний."
+            return "This invite code is not valid or was already used."
         running = sum(x.task is not None and not x.task.done() for x in self._logins.values())
         if running >= MAX_CONNECTED:
-            return "Зараз забагато підключень. Спробуй за кілька хвилин."
+            return "Too many people are signing in. Try again in a few minutes."
         return ""
 
     # -- Telegram --------------------------------------------------------------------
@@ -210,19 +223,21 @@ class Logins:
             saved = True
             login.state, login.qr = "done", ""
         except NotInvited:
-            login.fail("Для першого підключення потрібен інвайт від власника сервера.")
+            login.fail(
+                "Your first connection needs an invite code from the person who runs this server."
+            )
         except errors.ApiIdInvalidError:
-            login.fail("Telegram не прийняв API ID або API hash. Перевір їх.")
+            login.fail("Telegram rejected the API ID or API hash. Check both values.")
         except errors.FloodWaitError as e:
-            login.fail(f"Telegram просить зачекати {e.seconds} с.")
+            login.fail(f"Telegram asks you to wait {e.seconds} seconds before trying again.")
         except _TooManyPasswords:
-            login.fail("Забагато неправильних паролів. Почни ще раз.")
+            login.fail("Too many wrong passwords. Enter your keys to start again.")
         except asyncio.CancelledError:
             raise
         except Exception as e:
             # Only the type: messages can carry what the user typed.
             logger.warning("Sign-in failed: %s", type(e).__name__)
-            login.fail("Не вдалося підключитися до Telegram. Спробуй ще раз.")
+            login.fail("Could not connect to Telegram. Try again.")
         finally:
             if client is not None:
                 await self._leave(client, saved)
@@ -260,7 +275,7 @@ class Logins:
                 await client.sign_in(password=password)
                 return
             except errors.PasswordHashInvalidError:
-                login.message = "Неправильний пароль."
+                login.message = "Wrong password. Try again."
         raise _TooManyPasswords
 
 
@@ -294,14 +309,15 @@ def _json(data: dict, status: int = 200) -> JSONResponse:
     return JSONResponse(data, status, headers=_HEADERS)
 
 
-def _html(text: str, status: int = 200, *, nonce: str = "", raw: bool = False) -> HTMLResponse:
-    allow = f"'nonce-{nonce}'" if nonce else "'none'"
-    policy_header = (
-        f"default-src 'none'; script-src {allow}; style-src {allow}; connect-src 'self'; "
-        "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+def _html(
+    notice: str = "", *, status: int = 200, client: str = "", host: str = ""
+) -> HTMLResponse:
+    """The sign-in page, or only a notice in its place."""
+    nonce = secrets.token_urlsafe(16)
+    values = {"NONCE": nonce, "NOTICE": notice, "CLIENT": client, "HOST": host}
+    body = re.sub(r"{{(\w+)}}", lambda m: html.escape(values[m[1]], quote=True), PAGE)
+    csp = (
+        f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; "
+        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     )
-    if not raw:
-        text = f"<!doctype html><meta charset=utf-8><title>Telegram MCP</title><p>{text}"
-    return HTMLResponse(
-        text, status, headers=_HEADERS | {"Content-Security-Policy": policy_header}
-    )
+    return HTMLResponse(body, status, headers=_HEADERS | {"Content-Security-Policy": csp})

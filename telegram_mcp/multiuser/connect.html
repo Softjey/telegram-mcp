@@ -1,79 +1,170 @@
 <!doctype html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Підключення Telegram</title>
+<title>Connect Telegram</title>
 <style nonce="{{NONCE}}">
-  :root { color-scheme: light dark; --line: #8886; --accent: #1d6fa5; }
+  :root {
+    color-scheme: light dark;
+    --wall: #b5d0d8; --doodle: #9dbdc8; --ink: #12303b; --soft: #4a6671;
+    --theirs: #fff; --mine: #dcf4c9; --field: #eef5f7; --edge: #8fabb6;
+    --act: #0a6690; --on-act: #fff; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --wall: #0f2833; --doodle: #193845; --ink: #e9f3f5; --soft: #a5bfc8;
+      --theirs: #1d3d4a; --mine: #2d5c45; --field: #132e39; --edge: #56757f;
+      --act: #7cc8ea; --on-act: #06212d; --bad: #ffb4ab;
+    }
+  }
   * { box-sizing: border-box; }
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 27rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
-  h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 .5rem; }
-  p { margin: 0 0 1rem; }
-  label, legend { font-weight: 600; }
-  label.option { display: flex; gap: .6rem; font-weight: 400; padding: .5rem 0; }
-  label.option b { display: block; }
-  input:not([type=radio]) { width: 100%; font: inherit; padding: .6rem .7rem; margin: .25rem 0 1rem; border: 1px solid var(--line); border-radius: 6px; }
-  fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
-  button { font: inherit; font-weight: 600; width: 100%; padding: .7rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--wall); color: var(--ink);
+    font: 1rem/1.45 "Avenir Next", "Segoe UI Variable Text", "Noto Sans", system-ui, sans-serif;
+  }
+  #wall { position: fixed; inset: 0; width: 100%; height: 100%; color: var(--doodle); }
+  main {
+    position: relative; display: flex; flex-direction: column; gap: .5rem;
+    max-width: 29rem; margin: 0 auto; padding: clamp(1rem, 7vh, 4.5rem) .75rem 3rem;
+  }
+  .theirs, .mine { padding: .8rem 1rem; }
+  .theirs { width: 94%; background: var(--theirs); border-radius: 18px 18px 18px 5px; }
+  .mine {
+    align-self: flex-end; max-width: 80%; background: var(--mine);
+    border-radius: 18px 18px 5px 18px; overflow-wrap: anywhere;
+  }
+  h1 {
+    margin: 0 0 .4rem; font: 700 1.75rem/1.12 ui-rounded, "Avenir Next", "Segoe UI Variable Display", system-ui, sans-serif;
+    letter-spacing: -.015em; text-wrap: balance;
+  }
+  p { margin: 0; }
+  p + p, .gap { margin-top: .6rem; }
+  a { color: var(--act); font-weight: 600; }
+  .soft { color: var(--soft); font-size: .9rem; }
+  form { width: 94%; }
+  form .theirs { width: 100%; }
+  .field { display: block; margin-top: .85rem; font-weight: 600; }
+  .field input {
+    display: block; width: 100%; margin-top: .25rem; padding: .65rem .8rem; font: inherit; font-weight: 400;
+    color: var(--ink); background: var(--field); border: 1px solid var(--edge); border-radius: 10px;
+  }
+  .field input::placeholder { color: var(--soft); opacity: 1; }
+  /* Choices and actions hang under the message, like a bot's keyboard. */
+  fieldset { border: 0; margin: .5rem 0 0; padding: 0; min-width: 0; }
+  legend { padding: 0; float: left; width: 100%; }
+  .keys { clear: both; display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; padding-top: .35rem; }
+  .key { position: relative; display: block; cursor: pointer; }
+  .key input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .key span { display: block; height: 100%; padding: .7rem .85rem; background: var(--theirs); border: 2px solid transparent; border-radius: 10px; font-size: .9rem; color: var(--soft); }
+  .key b { display: block; font-size: 1rem; color: var(--ink); }
+  .key input:checked + span { border-color: var(--act); }
+  .key input:checked + span b::after { content: " ✓"; color: var(--act); }
+  button {
+    width: 100%; margin-top: .35rem; padding: .85rem; font: inherit; font-weight: 700;
+    color: var(--on-act); background: var(--act); border: 0; border-radius: 10px; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.1); }
   button:disabled { opacity: .6; cursor: default; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  #error { color: #c62828; font-weight: 600; }
-  @media (prefers-color-scheme: dark) { #error { color: #ff8a80; } }
-  #qr { background: #fff; border-radius: 6px; padding: .5rem; margin-bottom: 1rem; }
+  a:focus-visible, input:focus-visible, button:focus-visible, .key input:focus-visible + span { outline: 3px solid var(--act); outline-offset: 2px; }
+  #error { color: var(--bad); font-weight: 600; }
+  #qr { margin-top: .75rem; padding: .4rem; background: #fff; border-radius: 10px; }
   #qr svg { display: block; width: 100%; height: auto; }
-  .note { font-size: .875rem; opacity: .8; }
+  #wait { width: auto; align-self: flex-start; display: flex; align-items: center; gap: .6rem; }
+  .dots { display: flex; gap: .25rem; }
+  .dots i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--act); animation: dot 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; }
+  .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes dot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<h1>Підключити Telegram</h1>
-<p>Доступ отримає <b>{{CLIENT}}</b> ({{HOST}}). Якщо підключення почав не ти, закрий сторінку.</p>
-<p id="error" role="alert" hidden></p>
+<svg id="wall" aria-hidden="true">
+  <defs>
+    <pattern id="doodles" width="180" height="180" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
+      <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="30" cy="34" r="9"/><path d="M39 34h26v8M56 34v6"/>
+        <path d="M108 20h42a7 7 0 0 1 7 7v16a7 7 0 0 1-7 7h-26l-12 10V50h-4a7 7 0 0 1-7-7V27a7 7 0 0 1 7-7z"/>
+        <path d="M22 100l44-18-12 44-12-14zM42 112l24-30"/>
+        <rect x="112" y="106" width="34" height="26" rx="5"/><path d="M119 106v-8a10 10 0 0 1 20 0v8M129 116v6"/>
+        <path d="M66 158v-6M74 164v-18M82 160v-10M90 166v-22M98 158v-6"/>
+        <path d="M12 156h16M20 148v16M166 82h.01M88 78h.01M160 160h.01"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#doodles)"/>
+</svg>
+<main data-notice="{{NOTICE}}">
+  <section class="theirs" id="intro">
+    <h1>Connect your Telegram to {{CLIENT}}</h1>
+    <p>You’ll be sent back to {{HOST}} when it’s done. If you didn’t start this, close the page.</p>
+  </section>
 
-<form id="keys" autocomplete="off">
-  <p>Створи застосунок на <a href="https://my.telegram.org/apps" target="_blank" rel="noopener noreferrer">my.telegram.org</a> і скопіюй звідти два значення.</p>
-  <label for="api_id">API ID</label>
-  <input id="api_id" name="api_id" inputmode="numeric" required>
-  <label for="api_hash">API hash</label>
-  <input id="api_hash" name="api_hash" type="password" autocomplete="off" required>
-  <label for="invite">Інвайт</label>
-  <input id="invite" name="invite" placeholder="Потрібен лише вперше">
-  <fieldset>
-    <legend>Що дозволити</legend>
-    <label class="option"><input type="radio" name="mode" value="drafts" checked><span><b>Читання і чернетки</b>Нічого не надсилає і не видаляє</span></label>
-    <label class="option"><input type="radio" name="mode" value="full"><span><b>Повний доступ</b>Може писати, редагувати й видаляти від твого імені</span></label>
-  </fieldset>
-  <button>Показати QR-код</button>
-  <p class="note">Ключі й сесія зберігаються зашифрованими. Поки з’єднання активне, вони є в пам’яті сервера, тож його власнику треба довіряти.</p>
-</form>
+  <form id="keys" autocomplete="off" hidden>
+    <div class="theirs">
+      <p>Create an app at <a href="https://my.telegram.org/apps" target="_blank" rel="noopener noreferrer">my.telegram.org</a> and paste its two values here.</p>
+      <label class="field">API ID
+        <input name="api_id" inputmode="numeric" required></label>
+      <label class="field">API hash
+        <input name="api_hash" type="password" autocomplete="off" required></label>
+      <label class="field">Invite code
+        <input name="invite" placeholder="Only needed the first time"></label>
+    </div>
+    <fieldset>
+      <legend class="theirs">What can {{CLIENT}} do in your chats?</legend>
+      <div class="keys">
+        <label class="key"><input type="radio" name="mode" value="drafts" checked><span><b>Read and draft</b>Never sends or deletes messages</span></label>
+        <label class="key"><input type="radio" name="mode" value="full"><span><b>Full access</b>Can send, edit and delete as you</span></label>
+      </div>
+    </fieldset>
+    <button>Show QR code</button>
+  </form>
 
-<section id="scan" hidden>
-  <p>У Telegram на телефоні відкрий <b>Налаштування → Пристрої → Підключити пристрій</b> і відскануй код.</p>
-  <div id="qr"></div>
-</section>
+  <p class="mine" id="sent" hidden></p>
 
-<form id="secret" hidden>
-  <label for="password">Пароль двоетапної перевірки</label>
-  <input id="password" name="password" type="password" autocomplete="off" required>
-  <button>Продовжити</button>
-</form>
+  <section class="theirs" id="scan" hidden>
+    <p>On your phone, open Telegram and go to <b>Settings, Devices, Link Desktop Device</b>. Then scan this code.</p>
+    <div id="qr" role="img" aria-label="QR code for signing in to Telegram"></div>
+    <p class="soft gap">The code refreshes by itself.</p>
+  </section>
 
-<p id="wait" role="status" hidden>З’єднуюся з Telegram…</p>
+  <form id="secret" hidden>
+    <div class="theirs">
+      <p>Your account has two-step verification. Enter that password to finish.</p>
+      <label class="field">Telegram password
+        <input id="password" name="password" type="password" autocomplete="off" required></label>
+    </div>
+    <button>Finish connecting</button>
+  </form>
+
+  <p class="theirs" id="error" role="alert" hidden></p>
+  <p class="theirs" id="wait" role="status" hidden><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="doing"></span></p>
+
+  <p class="theirs soft" id="trust" hidden>Your keys and session are stored encrypted. While you’re connected they’re also in this server’s memory, so use it only if you trust the person who runs it.</p>
+</main>
 
 <script nonce="{{NONCE}}">
 const $ = id => document.getElementById(id);
 const url = location.pathname;
-let timer, lastQr;
+const notice = document.querySelector('main').dataset.notice;
+let timer, lastQr, state;
 function show(s) {
-  $('error').textContent = s.message || '';
-  $('error').hidden = !s.message;
-  $('keys').hidden = !['form', 'failed'].includes(s.state);
+  const entry = ['form', 'failed'].includes(s.state);
+  $('keys').hidden = $('trust').hidden = !entry;
+  $('sent').hidden = entry || !$('sent').textContent;
   $('scan').hidden = s.state !== 'qr';
   $('secret').hidden = s.state !== 'password';
   $('wait').hidden = !['connecting', 'done'].includes(s.state);
-  if (s.qr && s.qr !== lastQr) { $('qr').innerHTML = lastQr = s.qr; }
+  $('doing').textContent = s.state === 'done' ? 'Connected. Taking you back…' : 'Contacting Telegram…';
+  $('error').textContent = s.message || '';
+  $('error').hidden = !s.message;
+  if (s.qr && s.qr !== lastQr) $('qr').innerHTML = lastQr = s.qr;
   for (const b of document.querySelectorAll('button')) b.disabled = false;
+  if (s.message) $('error').scrollIntoView({ block: 'nearest' });
+  if (s.state === 'password' && state !== 'password') $('password').focus();
+  state = s.state;
   if (s.state === 'done') { location.replace(s.redirect); return; }
   clearTimeout(timer);
   if (['connecting', 'qr'].includes(s.state)) timer = setTimeout(poll, 1500);
@@ -84,15 +175,18 @@ async function poll() {
 }
 async function send(form) {
   form.querySelector('button').disabled = true;
+  const data = Object.fromEntries(new FormData(form));
+  if (form.id === 'keys') $('sent').textContent = `API ID ${data.api_id}, ${data.mode === 'full' ? 'full access' : 'read and draft'}`;
   try {
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     show(await r.json());
-  } catch { show({ state: form.id === 'keys' ? 'form' : 'password', message: 'Немає зв’язку із сервером. Спробуй ще раз.' }); }
+  } catch { show({ state: form.id === 'keys' ? 'form' : 'password', message: 'Can’t reach this server. Check your connection and try again.' }); }
 }
 for (const id of ['keys', 'secret']) $(id).addEventListener('submit', e => {
   e.preventDefault(); send(e.target); $('password').value = '';
 });
-poll();
+if (notice) { $('intro').hidden = true; $('error').textContent = notice; $('error').hidden = false; }
+else poll();
 </script>
 </body>
 </html>

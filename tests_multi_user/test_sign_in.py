@@ -39,9 +39,9 @@ async def test_an_invite_admits_one_person(server, person):
     await person("sviat").connect(invite=invite)
     oleh = person("oleh")
     await oleh.open_page()
-    assert "недійсний" in (await oleh.keys(invite=invite)).json()["message"]
+    assert "not valid" in (await oleh.keys(invite=invite)).json()["message"]
     assert (await oleh.keys()).status_code == 200
-    assert "інвайт" in (await oleh.until("failed"))["message"]
+    assert "invite code" in (await oleh.until("failed"))["message"]
     await asyncio.sleep(0.05)
     assert FakeTelegram.everyone[-1].logged_out  # no orphan session on the account
     await person("sviat").connect(invite="")  # members return without one
@@ -55,7 +55,7 @@ async def test_two_step_password(server, person):
     await sviat.until("password")
     await sviat.submit(password="no")
     await asyncio.sleep(0.1)
-    assert (await sviat.until("password"))["message"] == "Неправильний пароль."
+    assert (await sviat.until("password"))["message"] == "Wrong password. Try again."
     await sviat.submit(password="пароль ")
     assert (await sviat.until("done"))["redirect"]
 
